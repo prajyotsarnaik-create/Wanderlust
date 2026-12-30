@@ -1,7 +1,6 @@
 if(process.env.NODE_ENV != "production"){
     require("dotenv").config();
 }
-console.log(process.env.SECRET);
 
 const express = require("express");
 const app = express();
@@ -19,13 +18,14 @@ const flash = require("connect-flash");
 const passport = require("passport");
 const localStrategy = require("passport-local");
 const User = require("./models/user.js");
-const MongoStore = require("connect-mongo");
+const { MongoStore } = require("connect-mongo");
 
 const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 
-let port = 3000;
+
+const port = process.env.PORT || 3000;
 
 app.use(express.urlencoded({ extended: true }));
 
@@ -44,28 +44,29 @@ async function main() {
     await mongoose.connect(dbUrl);
 }
 
-const Store = MongoStore.create({
-        mongoUrl:dbUrl,
-        crypto:{
-            secret:process.env.SECRET
-        },
-        touchAfter:24*3600
-})
 
+const Store = MongoStore.create({
+    mongoUrl: dbUrl,
+    crypto: {
+        secret: process.env.SECRET
+    },
+    touchAfter: 24 * 3600
+});
 
 const sessionOption = {
-    Store,
+    store: Store,
     secret: process.env.SECRET,
-    resave:false,
-    saveUninitialized:true,
-    cookie:{
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
         expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
-        maxAge:7 * 24 * 60 * 60 * 1000,
-        httpOnly:true
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        httpOnly: true
     }
-}
+};
 
 app.use(session(sessionOption));
+
 app.use(flash());
 
 app.use(passport.initialize());
@@ -74,6 +75,17 @@ passport.use(new localStrategy(User.authenticate()));
 
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
+
+app.use((req, res, next) => {
+    res.locals.currentUser = req.user;
+    res.locals.success = req.flash("success");
+    res.locals.error = req.flash("error");
+
+     console.log("Current User:", req.user);
+    console.log("Local User:", res.locals.currentUser);
+    
+    next();
+});
 
 
 // app.get("/testing",(req,res)=>{
@@ -90,16 +102,6 @@ passport.deserializeUser(User.deserializeUser());
 
 app.get("/",(req,res)=>{
     res.send("working");
-});
-
-// success flash
-app.use((req,res,next)=>{
-    res.locals.success = req.flash("success");
-    // error
-    res.locals.error = req.flash("error");
-
-    res.locals.currentUser = req.user;
-    next();
 });
 
 // Demo user for passport checking
@@ -159,6 +161,6 @@ app.use((err,req,res,next)=>{
 });
 
 
-app.listen(port,()=>{
-    console.log("port is listening");
+app.listen(port, () => {
+    console.log(`Server is running on port ${port}`);
 });
