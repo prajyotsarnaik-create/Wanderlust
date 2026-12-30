@@ -81,9 +81,9 @@ app.use((req, res, next) => {
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
 
-     console.log("Current User:", req.user);
-    console.log("Local User:", res.locals.currentUser);
-    
+    //  console.log("Current User:", req.user);
+    // console.log("Local User:", res.locals.currentUser);
+
     next();
 });
 
@@ -100,9 +100,9 @@ app.use((req, res, next) => {
 //     sampleListing.save();
 // });
 
-app.get("/",(req,res)=>{
-    res.send("working");
-});
+// app.get("/",(req,res)=>{
+//     res.send("working");
+// });
 
 // Demo user for passport checking
 
